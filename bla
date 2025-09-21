@@ -1,0 +1,199 @@
+// charts/6. Doanh số bán hàng trung bình theo Khung giờ.js
+
+export default async function render(selector, dataPath, legendSelector) {
+    // Kích thước và margins cho biểu đồ
+    const margin = { top: 30, right: 30, bottom: 80, left: 80 }; // Điều chỉnh margins
+    const width = 1100 - margin.left - margin.right;
+    const height = 600 - margin.top - margin.bottom;
+
+    // 1. Tạo SVG container
+    d3.select(selector).selectAll("*").remove(); // Xóa mọi SVG cũ
+    const svg = d3.select(selector)
+        .append("svg")
+        .attr("width", width + margin.left + margin.right)
+        .attr("height", height + margin.top + margin.bottom)
+        .append("g")
+        .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // 2. Tải dữ liệu CSV
+    const rawData = await d3.csv(dataPath);
+
+    // 3. Xử lý dữ liệu: Tính doanh số trung bình theo Khung giờ
+    // Bước 1: Group theo ngày duy nhất (YYYY-MM-DD) và giờ để có tổng sales và order count cho mỗi giờ của mỗi ngày
+    const hourlyDailyAggregatedData = d3.rollup(rawData,
+        v => ({
+            totalSales: d3.sum(v, d => +d['Thành tiền']),
+            orderCount: new Set(v.map(d => d['Mã đơn hàng'])).size // Số lượng đơn hàng duy nhất trong khung giờ đó của ngày đó
+        }),
+        d => d3.timeFormat("%Y-%m-%d %H")(new Date(d['Thời gian tạo đơn'])) // Group by YYYY-MM-DD HH
+    );
+
+    // Bước 2: Chuyển đổi sang định dạng có thể dễ dàng lấy khung giờ (HH:00-HH:59)
+    const dataWithTimeBins = Array.from(hourlyDailyAggregatedData, ([dateTimeHourStr, data]) => {
+        const hour = new Date(dateTimeHourStr).getHours(); // 0-23
+        return {
+            hour: hour,
+            totalSales: data.totalSales,
+            orderCount: data.orderCount
+        };
+    });
+
+    // Bước 3: Group theo khung giờ (0-23) và tính trung bình
+    const avgSalesByHour = d3.rollup(dataWithTimeBins,
+        v => ({
+            avgSales: d3.mean(v, d => d.totalSales),
+            avgOrderCount: d3.mean(v, d => d.orderCount)
+        }),
+        d => d.hour
+    );
+
+    let chartData = Array.from(avgSalesByHour, ([hour, data]) => ({
+        hour: hour,
+        avgSales: data.avgSales,
+        avgOrderCount: data.avgOrderCount
+    }));
+
+    // Sắp xếp dữ liệu theo giờ (0, 1, ..., 23)
+    chartData.sort((a, b) => a.hour - b.hour);
+
+    // Chuẩn bị nhãn khung giờ cho trục X (ví dụ: "08:00-08:59")
+    // Dựa vào ảnh, chỉ hiển thị từ 08:00-08:59 đến 23:00-23:59
+    const timeBins = d3.range(8, 24).map(h => {
+        const hourStr = String(h).padStart(2, '0');
+        const nextHourStr = String(h).padStart(2, '0'); // Ending minute is 59 of the same hour
+        return `${hourStr}:00-${nextHourStr}:59`;
+    });
+
+    // Filter chartData để chỉ lấy các giờ có trong timeBins nếu cần
+    // (trong trường hợp dữ liệu có ít giờ hơn range 8-23)
+    chartData = chartData.filter(d => d.hour >= 8 && d.hour <= 23);
+
+    // 4. Định nghĩa Scales (tỷ lệ)
+    // Scale cho trục X (khung giờ)
+    const x = d3.scaleBand()
+        .domain(timeBins)
+        .range([0, width])
+        .padding(0.1);
+
+    // Scale cho trục Y (doanh số trung bình)
+    const y = d3.scaleLinear()
+        .domain([0, d3.max(chartData, d => d.avgSales) * 1.1]) // Thêm 10% cho khoảng trống
+        .range([height, 0]);
+
+    // Scale màu cho các cột
+    // Lấy các màu trực tiếp từ hình ảnh Tableau để có độ chính xác cao nhất
+    const customColors = [
+        "#4C78A8", "#8DBCD1", // blue, light blue
+        "#F58518", "#F7B681", // orange, light orange
+        "#54A24B", "#8CD17F", // green, light green
+        "#ECA62A", "#F7D18B", // yellow, light yellow
+        "#72B7B2", "#A8DCD7", // teal, light teal
+        "#E45756", "#F08C8C", // red, light red
+        "#A878B3", "#D1A8D9", // purple, light purple
+        "#6E6E6E", "#A0A0A0"  // grey, light grey (dùng cho các khung giờ tối)
+    ];
+
+    const colorScale = d3.scaleOrdinal()
+        .domain(timeBins)
+        .range(customColors.slice(0, timeBins.length)); // Sử dụng số lượng màu phù hợp
+
+    // 5. Vẽ trục X
+    svg.append("g")
+        .attr("class", "x-axis axis")
+        .attr("transform", `translate(0,${height})`)
+        .call(d3.axisBottom(x)
+            .tickSizeOuter(0) // Bỏ tick ở hai đầu
+        )
+        .selectAll("text") // Chọn các nhãn trục X
+        .attr("transform", "rotate(-45)") // Xoay nhãn
+        .style("text-anchor", "end") // Căn chỉnh lại điểm neo
+        .attr("dx", "-.8em") // Điều chỉnh vị trí sau khi xoay
+        .attr("dy", ".15em");
+    
+    // Thêm nhãn cho trục X
+    svg.append("text")
+        .attr("class", "x-axis-label")
+        .attr("x", width / 2)
+        .attr("y", height + margin.bottom - 10) // Điều chỉnh vị trí nhãn X
+        .attr("text-anchor", "middle")
+        .attr("fill", "black")
+        .text("Khung giờ");
+
+    // 6. Vẽ trục Y
+    svg.append("g")
+        .attr("class", "y-axis axis")
+        .call(d3.axisLeft(y)
+              .tickSizeOuter(0)
+              .tickSizeInner(-width) // Thêm grid lines ngang
+              .tickFormat(d => {
+                  if (d === 0) return "0K"; // Định dạng 0K
+                  // Tableau dùng K cho nghìn, M cho triệu. Đây là VND nên dùng định dạng số nguyên
+                  return d3.format(".0s")(d); // Định dạng như 100K, 200K, 800K
+              }));
+
+    // Thêm nhãn cho trục Y
+    svg.append("text")
+        .attr("class", "y-axis-label")
+        .attr("transform", "rotate(-90)")
+        .attr("y", -margin.left + 15)
+        .attr("x", -height / 2)
+        .attr("text-anchor", "middle")
+        .attr("fill", "black")
+        .text("Avg. [Fixed] Doanh số Theo Ngày-Giờ"); // Nhãn giống Tableau
+
+    // Helper function để định dạng doanh số cho label và tooltip (X VND)
+    function formatSalesValue(value) {
+        return d3.format(",.0f")(value) + " VND";
+    }
+
+    // 7. Tạo Tooltip
+    const tooltip = d3.select("body").select(".d3-tooltip");
+
+    // 8. Vẽ các cột biểu đồ
+    svg.selectAll(".bar")
+        .data(chartData, d => d.hour) // Key function
+        .enter()
+        .append("rect")
+        .attr("class", "bar")
+        .attr("x", d => x(timeBins[d.hour - 8])) // Map hour (8-23) to corresponding timeBins index (0-15)
+        .attr("y", d => y(d.avgSales))
+        .attr("width", x.bandwidth())
+        .attr("height", d => height - y(d.avgSales))
+        .attr("fill", d => colorScale(timeBins[d.hour - 8]))
+        .on("mouseover", function(event, d) {
+            d3.select(this).attr("opacity", 0.7);
+            tooltip.transition().duration(200).style("opacity", .9);
+            tooltip.html(`
+                <b>Khung giờ:</b> ${timeBins[d.hour - 8]}<br>
+                <b>Doanh số bán TB:</b> ${formatSalesValue(d.avgSales)}<br>
+                <b>Số lượng bán TB:</b> ${d3.format(",.0f")(d.avgOrderCount)} SKUs
+            `)
+            .style("left", (event.pageX + 10) + "px")
+            .style("top", (event.pageY - 28) + "px");
+        })
+        .on("mouseout", function(event, d) {
+            d3.select(this).attr("opacity", 1);
+            tooltip.transition().duration(500).style("opacity", 0);
+        });
+
+    // 9. Thêm giá trị lên các cột
+    svg.selectAll(".bar-label")
+        .data(chartData, d => d.hour)
+        .enter()
+        .append("text")
+        .attr("class", "bar-label")
+        .attr("x", d => x(timeBins[d.hour - 8]) + x.bandwidth() / 2)
+        .attr("y", d => y(d.avgSales) - 5)
+        .attr("text-anchor", "middle")
+        .text(d => formatSalesValue(d.avgSales))
+        .attr("font-size", "11px")
+        .attr("fill", "#333");
+    
+    // 10. Cập nhật chú thích (legend)
+    d3.select(legendSelector).html(`
+        <h3>Chú thích</h3>
+        <p>Biểu đồ hiển thị doanh số bán hàng trung bình theo <strong>Khung giờ</strong> trong ngày.</p>
+        <p>Doanh số trung bình cho mỗi khung giờ được tính bằng tổng doanh số của tất cả các khung giờ đó (ví dụ: tất cả các 8:00-8:59) chia cho số lần xuất hiện.</p>
+        <p>Trục X hiển thị các khung giờ, trục Y hiển thị doanh số trung bình (VND).</p>
+    `);
+}

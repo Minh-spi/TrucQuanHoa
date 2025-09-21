@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trực quan hóa với D3.js</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="style.css"> 
+  <script type="module" src="main.js"></script>
+  <style>
+    body {
+      font-family: 'Times New Roman', sans-serif;
+    }
+    .container {
+      display: flex;
+      align-items: flex-start;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      margin-right: 10px;
+    }
+    .btn {
+      background: #2277e6;
+      color: white;
+      border: none;
+      padding: 8px 8px;
+      margin: 3px 0;
+      cursor: pointer;
+      position: relative;
+      border-radius: 3px;
+    }
+    .btn:hover {
+      background: #06448b;
+    }
+
+    /* Tooltip */
+    .btn .tooltip {
+      visibility: hidden;
+      width: 180px;
+      background-color: black;
+      color: #fff;
+      text-align: center;
+      border-radius: 5px;
+      padding: 5px;
+      position: absolute;
+      left: 105%;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1;
+      white-space: nowrap; /* Giữ tooltip trên một dòng */
+    }
+    .btn:hover .tooltip {
+      visibility: visible;
+    }
+    .main {
+      width: 1000px; /* Tăng kích thước biểu đồ */
+      height: 600px; /* Tăng kích thước biểu đồ */
+      text-align: center;
+      display: flex;
+      justify-content: top;
+      align-items: center;
+      margin-right: 0px;
+      margin-left: 40px;
+      flex-direction: column;
+    }
+    .legend {
+      width: 200px; /* Tăng kích thước chú thích */
+      height: 200px; /* Tăng kích thước chú thích */
+      text-align: center;
+      display: center;
+      justify-content: center;
+      align-items: center;
+      padding: 0px; /* Thêm padding cho legend */
+      flex-direction: column;
+    }
+    .title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div>[231124029124] [Nguyễn Văn Minh] [49K29.1]</div>
+  <div class="title">Chọn biểu đồ từ danh sách</div>
+    
+  <div class="container">
+    <!-- Sidebar nút Q1... -->
+    <div class="sidebar">
+      <!-- Cập nhật onclick để truyền 'this' -->
+        <button class="btn" onclick="loadChart(this, '1. Doanh số bán hàng theo Mặt hàng.js')">Q1<span class="tooltip">Doanh số bán hàng theo Mặt hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '2. Doanh số bán hàng theo Nhóm hàng.js')">Q2<span class="tooltip">Doanh số bán hàng theo Nhóm hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '3. Doanh số bán hàng theo Tháng.js')">Q3<span class="tooltip">Doanh số bán hàng theo Tháng</span></button>
+        <button class="btn" onclick="loadChart(this, '4. Doanh số bán hàng trung bình theo Ngày trong tuần.js')">Q4<span class="tooltip">Doanh số bán hàng trung bình theo Ngày trong tuần</span></button>
+        <button class="btn" onclick="loadChart(this, '5. Doanh số bán hàng trung bình theo Ngày trong tháng.js')">Q5<span class="tooltip">Doanh số bán hàng trung bình theo Ngày trong tháng</span></button>
+        <button class="btn" onclick="loadChart(this, '6. Doanh số bán hàng trung bình theo Khung giờ.js')">Q6<span class="tooltip">Doanh số bán hàng trung bình theo Khung giờ</span></button>
+        <button class="btn" onclick="loadChart(this, '7. Xác suất bán hàng theo Nhóm hàng.js')">Q7<span class="tooltip">Xác suất bán hàng theo Nhóm hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '8. Xác suất bán hàng của Nhóm hàng theo Tháng.js')">Q8<span class="tooltip">Xác suất bán hàng của Nhóm hàng theo Tháng</span></button>
+        <button class="btn" onclick="loadChart(this, '9. Phân phối Lượt mua hàng.js')">Q9<span class="tooltip">Phân phối Lượt mua hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '10. Phân phối Mức chi trả của Khách hàng.js')">Q10<span class="tooltip">Phân phối Mức chi trả của Khách hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '11. Xác suất bán hàng của Mặt hàng theo Nhóm hàng.js')">D1<span class="tooltip">Xác suất bán hàng của Mặt hàng theo Nhóm hàng</span></button>
+        <button class="btn" onclick="loadChart(this, '12. Xác suất bán hàng của Mặt hàng theo Nhóm hàng trong từng Tháng.js')">D2<span class="tooltip">Xác suất bán hàng của Mặt hàng theo Nhóm hàng trong từng Tháng</span></button>
+    </div>
+
+    <!-- Khung biểu đồ -->
+    <div class="main" id="chartArea">
+      <p>Chọn một biểu đồ từ danh sách bên trái để hiển thị.</p>
+    </div>
+
+    <!-- Chú thích -->
+    <div class="legend" id="legendArea">
+      Chú thích
+    </div>
+  </div>
+</body>
+</html>
+

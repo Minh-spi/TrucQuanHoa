@@ -1,0 +1,56 @@
+/* Add to style.css */
+.tooltip {
+    position: absolute;
+    text-align: left;
+    padding: 10px;
+    font: 12px sans-serif;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    border: 0px;
+    border-radius: 5px;
+    pointer-events: none; /* Allows mouse events to pass through the tooltip */
+    opacity: 0;
+    line-height: 1.5;
+}
+
+/* Optional: Style for axis labels if they get truncated or need specific font */
+.axis text {
+    font-size: 11px;
+}
+.axis path, .axis line {
+    fill: none;
+    stroke: #000;
+    shape-rendering: crispEdges;
+}
+
+/* Thêm style cho tooltip của D3 */
+.d3-tooltip {
+  position: absolute;
+  text-align: left;
+  padding: 8px;
+  font: 12px sans-serif;
+  background: lightgray; /* Màu nền nhẹ */
+  border: 1px solid #666; /* Viền */
+  border-radius: 4px;
+  pointer-events: none; /* Quan trọng để tooltip không chặn sự kiện chuột trên biểu đồ */
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* Tạo bóng */
+  z-index: 1000; /* Đảm bảo tooltip luôn hiển thị trên cùng */
+  opacity: 0; /* Mặc định ẩn */
+}
+
+/* Style cho các trục và nhãn */
+.axis path,
+.axis line {
+  fill: none;
+  stroke: #000;
+  shape-rendering: crispEdges;
+}
+
+.axis text {
+  font-size: 11px;
+}
+
+.x-axis-label, .y-axis-label {
+    font-size: 13px;
+    font-weight: bold;
+}
